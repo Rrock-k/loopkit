@@ -1,0 +1,17 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "none",
+    "types": [],
+    "strict": true,
+    "noEmitOnError": true,
+    "outFile": "./dist/loopkit.js"
+  },
+  "files": [
+    "src/loopkit.d.ts",
+    "src/loopkit.ts",
+    "src/loopkit.forms.ts",
+    "src/loopkit.ui-state.ts"
+  ]
+}

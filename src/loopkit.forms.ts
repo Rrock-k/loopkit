@@ -8,21 +8,23 @@
 
   if (window.LoopKitForms && window.LoopKitForms.__installed) return;
 
-  const ready = (fn) => {
+  type FieldElement = HTMLElement & { name?: string; value?: string; checked?: boolean; type?: string };
+
+  const ready = (fn: () => void) => {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn, { once: true });
     else fn();
   };
 
   ready(() => waitForLoopKit(bindForms));
 
-  function waitForLoopKit(fn, tries = 80) {
+  function waitForLoopKit(fn: () => void, tries = 80) {
     if (window.LoopKit && window.LoopKit.__installed) return fn();
     if (tries <= 0) return;
     setTimeout(() => waitForLoopKit(fn, tries - 1), 50);
   }
 
   function bindForms() {
-    document.querySelectorAll(FORM).forEach(bindForm);
+    document.querySelectorAll<HTMLElement>(FORM).forEach(bindForm);
     document.addEventListener('submit', onNativeSubmit, true);
 
     window.LoopKitForms = {
@@ -38,10 +40,10 @@
     }
   }
 
-  function bindForm(form) {
+  function bindForm(form: HTMLElement) {
     if (!form || form.dataset.loopFormBound === '1') return;
     form.dataset.loopFormBound = '1';
-    form.querySelectorAll(SUBMIT).forEach((button) => {
+    form.querySelectorAll<HTMLElement>(SUBMIT).forEach((button) => {
       button.addEventListener('click', (event) => {
         event.preventDefault();
         submitForm(form, button);
@@ -49,16 +51,16 @@
     });
   }
 
-  function onNativeSubmit(event) {
-    const form = event.target.closest?.(FORM);
+  function onNativeSubmit(event: SubmitEvent) {
+    const form = (event.target as Element | null)?.closest<HTMLElement>(FORM);
     if (!form) return;
     event.preventDefault();
-    submitForm(form, event.submitter || null);
+    submitForm(form, event.submitter as HTMLElement | null);
   }
 
-  function submitForm(form, submitter = null) {
+  function submitForm(form: HTMLElement, submitter: HTMLElement | null = null) {
     const data = collectForm(form);
-    const event = {
+    const event: LoopKitFormEvent = {
       type: 'form.submit',
       message: data.formTitle || data.formId,
       formId: data.formId,
@@ -74,14 +76,14 @@
       }
     };
 
-    window.LoopKit.saveEvent(event);
+    window.LoopKit!.saveEvent(event);
     form.dataset.loopSubmittedAt = new Date().toISOString();
     if (submitter) flashSubmitter(submitter);
     document.dispatchEvent(new CustomEvent('loopkit:form-submit', { detail: event }));
     return event;
   }
 
-  function collectForm(form) {
+  function collectForm(form: HTMLElement): LoopKitFormData {
     const formId = form.dataset.loopForm || form.id || `form.${hash(pathOf(form))}`;
     const formTitle = form.dataset.loopTitle
       || form.dataset.loopFormTitle
@@ -92,18 +94,18 @@
       || form.querySelector('[data-loop-prompt]')?.textContent?.trim()
       || '';
 
-    const fields = {};
-    const fieldLabels = {};
-    const fieldValuesText = {};
-    const fieldsMeta = {};
+    const fields: Record<string, LoopKitFieldValue> = {};
+    const fieldLabels: Record<string, string> = {};
+    const fieldValuesText: Record<string, LoopKitFieldValue> = {};
+    const fieldsMeta: Record<string, LoopKitFieldMeta> = {};
     const seen = new Set();
 
-    form.querySelectorAll(FIELD).forEach((field) => {
+    form.querySelectorAll<FieldElement>(FIELD).forEach((field) => {
       const name = field.dataset.loopField || field.name || field.id;
       if (!name || seen.has(name)) return;
       seen.add(name);
 
-      const group = Array.from(form.querySelectorAll(`${FIELD}[data-loop-field="${escapeCss(name)}"],${FIELD}[name="${escapeCss(name)}"]`));
+      const group = Array.from(form.querySelectorAll<FieldElement>(`${FIELD}[data-loop-field="${escapeCss(name)}"],${FIELD}[name="${escapeCss(name)}"]`));
       const value = valueOf(field, group);
       const valueText = valueTextOf(field, group, value);
       const label = labelOf(field, name);
@@ -125,47 +127,49 @@
     };
   }
 
-  function valueOf(field, group) {
+  function valueOf(field: FieldElement, group: FieldElement[]): LoopKitFieldValue {
     const type = fieldType(field);
-    if (type === 'checkbox') return group.filter((item) => item.checked).map((item) => item.value);
+    if (type === 'checkbox') return group.filter((item) => item.checked).map((item) => item.value!);
     if (type === 'radio') return group.find((item) => item.checked)?.value || '';
-    if (field.tagName === 'SELECT' && field.multiple) return Array.from(field.selectedOptions).map((option) => option.value);
+    if (isSelect(field) && field.multiple) return Array.from(field.selectedOptions).map((option) => option.value);
     return field.value ?? '';
   }
 
-  function valueTextOf(field, group, value) {
+  function valueTextOf(field: FieldElement, group: FieldElement[], value: LoopKitFieldValue): LoopKitFieldValue {
     const type = fieldType(field);
     if (type === 'checkbox') {
       return group.filter((item) => item.checked).map((item) => optionLabel(item));
     }
     if (type === 'radio') return optionLabel(group.find((item) => item.checked)) || '';
-    if (field.tagName === 'SELECT') {
-      if (field.multiple) return Array.from(field.selectedOptions).map((option) => option.textContent.trim());
+    if (isSelect(field)) {
+      if (field.multiple) return Array.from(field.selectedOptions).map((option) => option.textContent!.trim());
       return field.selectedOptions?.[0]?.textContent?.trim() || String(value ?? '');
     }
     return String(value ?? '');
   }
 
-  function metaOf(field, group, label) {
+  function metaOf(field: FieldElement, group: FieldElement[], label: string) {
     const type = fieldType(field);
-    const meta = { name: field.dataset.loopField || field.name || field.id, label, type };
+    const meta: LoopKitFieldMeta = { name: field.dataset.loopField || field.name || field.id, label, type };
     if (type === 'checkbox' || type === 'radio') {
-      meta.options = group.map((item) => ({ value: item.value, label: optionLabel(item) }));
-    } else if (field.tagName === 'SELECT') {
-      meta.options = Array.from(field.options).map((option) => ({ value: option.value, label: option.textContent.trim() }));
+      meta.options = group.map((item) => ({ value: item.value!, label: optionLabel(item) }));
+    } else if (isSelect(field)) {
+      meta.options = Array.from(field.options).map((option) => ({ value: option.value, label: option.textContent!.trim() }));
       meta.multiple = !!field.multiple;
     }
     return meta;
   }
 
-  function fieldType(field) {
+  function isSelect(field: HTMLElement): field is HTMLSelectElement { return field.tagName === 'SELECT'; }
+
+  function fieldType(field: FieldElement) {
     if (!field) return 'text';
     if (field.tagName === 'TEXTAREA') return 'textarea';
-    if (field.tagName === 'SELECT') return 'select';
+    if (isSelect(field)) return 'select';
     return (field.type || field.tagName || 'text').toLowerCase();
   }
 
-  function labelOf(field, fallback) {
+  function labelOf(field: FieldElement, fallback: string) {
     return field.dataset.loopLabel
       || field.getAttribute('aria-label')
       || field.closest('label')?.querySelector('[data-loop-label]')?.textContent?.trim()
@@ -174,24 +178,25 @@
       || fallback;
   }
 
-  function optionLabel(item) {
+  function optionLabel(item: FieldElement | undefined): string {
     if (!item) return '';
     return item.dataset.loopValueLabel
       || item.closest('label')?.querySelector('[data-loop-option-label]')?.textContent?.trim()
       || item.closest('label')?.textContent?.trim()
       || item.getAttribute('aria-label')
-      || item.value;
+      || item.value!;
   }
 
-  function pathOf(el) {
+  function pathOf(el: Element) {
     const parts = [];
-    let n = el;
+    let n: Element | null = el;
     while (n && n.nodeType === 1 && n !== document.documentElement) {
-      let part = n.tagName.toLowerCase();
+      const tagName = n.tagName;
+      let part = tagName.toLowerCase();
       if (n.id) { part += `#${n.id}`; parts.unshift(part); break; }
-      const parent = n.parentElement;
+      const parent: HTMLElement | null = n.parentElement;
       if (parent) {
-        const same = Array.from(parent.children).filter((child) => child.tagName === n.tagName);
+        const same = Array.from(parent.children).filter((child) => child.tagName === tagName);
         if (same.length > 1) part += `:nth-of-type(${same.indexOf(n) + 1})`;
       }
       parts.unshift(part);
@@ -200,7 +205,7 @@
     return parts.join(' > ');
   }
 
-  function hash(value) {
+  function hash(value: string) {
     let h = 2166136261;
     const text = String(value || '');
     for (let i = 0; i < text.length; i += 1) {
@@ -210,11 +215,11 @@
     return (h >>> 0).toString(36);
   }
 
-  function escapeCss(value) {
-    return window.CSS?.escape ? CSS.escape(value) : String(value).replace(/[^a-zA-Z0-9_-]/g, '\\$&');
+  function escapeCss(value: string) {
+    return typeof window.CSS?.escape === "function" ? CSS.escape(value) : String(value).replace(/[^a-zA-Z0-9_-]/g, '\\$&');
   }
 
-  function flashSubmitter(button) {
+  function flashSubmitter(button: HTMLElement & {disabled?: boolean}) {
     const previous = button.textContent;
     button.textContent = button.dataset.loopSubmitSavedText || 'Saved';
     button.disabled = true;

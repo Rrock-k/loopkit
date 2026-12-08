@@ -24,7 +24,7 @@ if (!externalScriptPattern.test(html)) {
 
 const standalone = html.replace(
   externalScriptPattern,
-  `<script id="loopkit-runtime">\n${runtime.replace(/<\/script>/gi, '<\\/script>')}\n</script>`
+  () => `<script id="loopkit-runtime">\n${runtime.replace(/<\/script>/gi, '<\\/script>')}\n</script>`
 );
 
 writeFileSync(output, standalone, 'utf8');

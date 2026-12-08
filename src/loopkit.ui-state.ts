@@ -4,14 +4,14 @@
   const VERSION = '0.1.0-ui-state';
   if (window.LoopKitUiState && window.LoopKitUiState.__installed) return;
 
-  const ready = (fn) => {
+  const ready = (fn: () => void) => {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn, { once: true });
     else fn();
   };
 
   ready(() => waitForLoopKit(install));
 
-  function waitForLoopKit(fn, tries = 80) {
+  function waitForLoopKit(fn: () => void, tries = 80) {
     if (window.LoopKit && window.LoopKit.__installed) return fn();
     if (tries <= 0) return;
     setTimeout(() => waitForLoopKit(fn, tries - 1), 50);
@@ -56,7 +56,7 @@
   function patchShadowCopyButtons() {
     const root = document.getElementById('loopkit-root')?.shadowRoot;
     if (!root) return;
-    root.querySelectorAll('[data-copy]').forEach((button) => {
+    root.querySelectorAll<HTMLElement>('[data-copy]').forEach((button) => {
       if (button.dataset.loopUiStatePatched === '1') return;
       button.dataset.loopUiStatePatched = '1';
       button.addEventListener('click', () => ensureUiStateEvent(), true);
@@ -72,7 +72,7 @@
       try { api.deleteEvent?.(event.id); } catch {}
     });
 
-    const event = {
+    const event: LoopKitUiStateEvent = {
       type: 'ui.state',
       message: 'LoopKit UI state',
       source: 'loopkit-runtime',
@@ -83,12 +83,11 @@
     return event;
   }
 
-  function getUiState() {
-    const api = window.LoopKit || {};
-    const meta = api.meta || {};
+  function getUiState(): LoopKitUiState {
+    const meta: Partial<LoopKitArtifact> = window.LoopKit?.meta || {};
     const artifactId = meta.artifactId || meta.artifact_id || document.title || 'artifact';
     const artifactVersion = meta.artifactVersion || meta.artifact_version || 'v1';
-    const ui = read(`loopkit:ui:${artifactId}:${artifactVersion}`, {});
+    const ui = read<{ collapsed?: boolean }>(`loopkit:ui:${artifactId}:${artifactVersion}`, {});
     const position = read(`loopkit:pos:${artifactId}`, 'top-right');
 
     return {
@@ -107,7 +106,7 @@
     };
   }
 
-  function read(key, fallback) {
+  function read<T>(key: string, fallback: T): T {
     try { return JSON.parse(localStorage.getItem(key) ?? JSON.stringify(fallback)); }
     catch { return fallback; }
   }

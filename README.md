@@ -140,7 +140,10 @@ Textareas inside LoopKit isolate `keydown`, so space, backspace, delete, and arr
 ## Project Structure
 
 ```text
-src/loopkit.js              source runtime
+src/loopkit.ts              TypeScript browser runtime
+src/loopkit.forms.ts        form feedback integration
+src/loopkit.ui-state.ts     UI-state capture
+src/loopkit.d.ts            types for the browser API and feedback bundle
 scripts/build.mjs           generates dist/loopkit.js CDN entrypoint
 scripts/validate.mjs        validates LoopKit artifacts
 scripts/build-standalone.mjs
@@ -163,7 +166,7 @@ package.json
 .github/workflows/build-dist.yml
 ```
 
-It runs `npm run build`. If `dist/loopkit.js` changes, the workflow commits it back to the same branch:
+It installs the pinned compiler with `npm ci` and runs `npm run build`. The browser/CDN entrypoint remains a classic script, with no runtime dependencies. Use `npm run typecheck` to check the TypeScript source without emitting JavaScript. If `dist/loopkit.js` changes, the workflow commits it back to the same branch:
 
 ```text
 build: update dist [skip ci]

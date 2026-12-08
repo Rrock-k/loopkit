@@ -1,19 +1,11 @@
 #!/usr/bin/env node
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
 
-const sourcePath = join(process.cwd(), 'src', 'loopkit.js');
-const formsPath = join(process.cwd(), 'src', 'loopkit.forms.js');
-const uiStatePath = join(process.cwd(), 'src', 'loopkit.ui-state.js');
-const outputPath = join(process.cwd(), 'dist', 'loopkit.js');
+const require = createRequire(import.meta.url);
+const config = fileURLToPath(new URL('../tsconfig.json', import.meta.url));
 
-const parts = [readFileSync(sourcePath, 'utf8')];
-if (existsSync(formsPath)) parts.push(readFileSync(formsPath, 'utf8'));
-if (existsSync(uiStatePath)) parts.push(readFileSync(uiStatePath, 'utf8'));
-
-const runtime = parts.join('\n\n').replace(/\r\n/g, '\n');
-
-mkdirSync(dirname(outputPath), { recursive: true });
-writeFileSync(outputPath, runtime, 'utf8');
-
-console.log(`Built ${outputPath}`);
+// Compile the three script stages into one classic script, in tsconfig order.
+execFileSync(process.execPath, [require.resolve('typescript/bin/tsc'), '--project', config], { stdio: 'inherit' });
+console.log('Built dist/loopkit.js');
