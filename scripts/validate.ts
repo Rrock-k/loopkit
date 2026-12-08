@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 
 const file = process.argv[2];
 if (!file) {
-  console.error('Usage: node scripts/validate.mjs <artifact.html>');
+  console.error('Usage: node scripts/validate.ts <artifact.html>');
   process.exit(1);
 }
 
@@ -16,13 +16,14 @@ if (!metaMatch) {
   errors.push('Missing LoopKit metadata: script[type="application/loopkit+json"]');
 } else {
   try {
-    const meta = JSON.parse(metaMatch[1].trim() || '{}');
+    const parsed: unknown = JSON.parse(metaMatch[1].trim() || '{}');
+    const meta: Record<string, unknown> = parsed && typeof parsed === 'object' ? parsed as Record<string, unknown> : {};
     const artifactId = meta.artifactId || meta.artifact_id;
     const artifactVersion = meta.artifactVersion || meta.artifact_version;
     if (!artifactId || typeof artifactId !== 'string') errors.push('Missing non-empty artifactId/artifact_id in metadata');
     if (!artifactVersion || typeof artifactVersion !== 'string') errors.push('Missing non-empty artifactVersion/artifact_version in metadata');
   } catch (error) {
-    errors.push(`Invalid LoopKit metadata JSON: ${error.message}`);
+    errors.push(`Invalid LoopKit metadata JSON: ${error instanceof Error ? error.message : String(error)}`);
   }
 }
 
@@ -44,8 +45,8 @@ const ids = [...withoutScripts.matchAll(/\bdata-loop-id=["']([^"']+)["']/g)].map
 if (!ids.length) errors.push('No data-loop-id anchors found');
 if (ids.some((id) => !id)) errors.push('Empty data-loop-id value found');
 
-const seen = new Set();
-const duplicates = [];
+const seen = new Set<string>();
+const duplicates: string[] = [];
 for (const id of ids) {
   if (seen.has(id) && !duplicates.includes(id)) duplicates.push(id);
   seen.add(id);

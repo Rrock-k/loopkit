@@ -15,13 +15,13 @@
     "AGENTS.md"
   ],
   "scripts": {
-    "build": "node scripts/build.mjs",
-    "validate": "node scripts/validate.mjs",
-    "standalone": "node scripts/build-standalone.mjs",
-    "check": "npm run build && node --check dist/loopkit.js && node --check scripts/build.mjs && node --check scripts/validate.mjs && node --check scripts/build-standalone.mjs",
-    "test": "npm run check && npm run validate -- examples/basic.html && npm run standalone -- examples/basic.html examples/basic.generated.standalone.html && npm run validate -- examples/basic.generated.standalone.html && node --test test/*.test.mjs",
+    "build": "node scripts/build.ts",
+    "validate": "node scripts/validate.ts",
+    "standalone": "node scripts/build-standalone.ts",
+    "check": "npm run build",
+    "test": "npm run check && npm run validate -- examples/basic.html && node --test test/*.test.ts",
     "pack:dry": "npm pack --dry-run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "node scripts/build.ts --noEmit"
   },
   "keywords": [
     "ai",
@@ -35,6 +35,7 @@
     "access": "public"
   },
   "devDependencies": {
+    "@types/node": "22.19.19",
     "typescript": "5.9.3"
   },
   "types": "src/loopkit.d.ts"

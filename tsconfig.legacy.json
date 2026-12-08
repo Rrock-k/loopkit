@@ -1,0 +1,5 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "outFile": "./loopkit.js" },
+  "files": ["src/loopkit.d.ts", "src/legacy/loopkit.ts"]
+}

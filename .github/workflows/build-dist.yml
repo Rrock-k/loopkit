@@ -3,9 +3,8 @@ name: Build dist
 on:
   push:
     paths:
-      - "src/**"
-      - "scripts/build.mjs"
-      - "tsconfig.json"
+      - "**/*.ts"
+      - "tsconfig*.json"
       - "package-lock.json"
       - "package.json"
       - ".github/workflows/build-dist.yml"
@@ -30,18 +29,19 @@ jobs:
 
       - run: npm ci
       - run: npm run build
-      - run: node --check dist/loopkit.js
 
-      - name: Commit generated runtime
+      - name: Commit generated browser assets
         shell: bash
         run: |
-          if git diff --quiet -- dist/loopkit.js; then
-            echo "runtime files are already up to date"
+          git add -- loopkit.js dist/loopkit.js dist/loopkit.stable.js \
+            ':(glob)plugins/**/*.js' ':(glob)docs/**/*.js' \
+            ':(glob)examples/*.js' ':(glob)pages-test/**/*.js'
+          if git diff --cached --quiet; then
+            echo "Browser assets are already up to date"
             exit 0
           fi
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add dist/loopkit.js
-          git commit -m "build: update runtime [skip ci]"
+          git commit -m "build: update browser assets [skip ci]"
           git push

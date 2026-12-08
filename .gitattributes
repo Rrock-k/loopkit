@@ -1,0 +1,7 @@
+# Browser artifacts emitted from TypeScript and frozen historical CDN snapshots.
+/loopkit.js linguist-generated=true
+/dist/*.js linguist-generated=true
+/plugins/**/*.js linguist-generated=true
+/docs/**/*.js linguist-generated=true
+/examples/*.js linguist-generated=true
+/pages-test/**/*.js linguist-generated=true

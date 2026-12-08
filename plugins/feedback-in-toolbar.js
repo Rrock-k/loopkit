@@ -1,31 +1,32 @@
-(function(){
-  'use strict';
-
-  const STYLE_ID = 'loopkit-feedback-panel-style';
-  let interval = 0;
-  let pendingDeleteId = null;
-
-  function install(){
-    const host = document.getElementById('loopkit-root');
-    const shadow = host && host.shadowRoot;
-    if (!host || !shadow || !window.LoopKit) return false;
-
-    const bar = shadow.querySelector('.bar');
-    const pill = shadow.querySelector('.pill');
-    const drawer = shadow.querySelector('.drawer');
-    if (!bar || !pill || !drawer) return false;
-    if (bar.querySelector('[data-toolbar-feedback]')) return true;
-
-    const commentsButton = bar.querySelector('[data-mode="comments"]');
-    if (commentsButton) {
-      const label = commentsButton.querySelector('span:not(.sr)');
-      if (label) label.textContent = '+ Comment';
-      commentsButton.title = '+ Comment';
-    }
-
-    const style = document.createElement('style');
-    style.id = STYLE_ID;
-    style.textContent = `
+"use strict";
+(function () {
+    'use strict';
+    const STYLE_ID = 'loopkit-feedback-panel-style';
+    let interval = 0;
+    let pendingDeleteId = null;
+    function install() {
+        const host = document.getElementById('loopkit-root');
+        const shadow = host && host.shadowRoot;
+        if (!host || !shadow || !window.LoopKit)
+            return false;
+        const bar = shadow.querySelector('.bar');
+        const pill = shadow.querySelector('.pill');
+        const drawer = shadow.querySelector('.drawer');
+        const shell = shadow.querySelector('.lk-ui');
+        if (!bar || !pill || !drawer || !shell)
+            return false;
+        if (bar.querySelector('[data-toolbar-feedback]'))
+            return true;
+        const commentsButton = bar.querySelector('[data-mode="comments"]');
+        if (commentsButton instanceof HTMLElement) {
+            const label = commentsButton.querySelector('span:not(.sr)');
+            if (label)
+                label.textContent = '+ Comment';
+            commentsButton.title = '+ Comment';
+        }
+        const style = document.createElement('style');
+        style.id = STYLE_ID;
+        style.textContent = `
       .pill,
       .drawer {
         display: none !important;
@@ -301,156 +302,143 @@
         }
       }
     `;
-    if (!shadow.getElementById(STYLE_ID)) shadow.appendChild(style);
-
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'toolbar-feedback';
-    button.setAttribute('data-toolbar-feedback', 'true');
-    button.title = 'Open feedback list';
-    button.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"/></svg><span class="toolbar-feedback-label">Feedback</span><span class="toolbar-feedback-count">0</span>';
-
-    const panel = document.createElement('div');
-    panel.className = 'toolbar-feedback-panel';
-    panel.setAttribute('data-toolbar-feedback-panel', 'true');
-    panel.innerHTML = '<div class="tf-head"><div><div class="tf-title">Feedback</div><div class="tf-sub">Одноразовый bundle для этой версии</div></div><button class="tf-close" type="button">×</button></div><div class="tf-list"></div><div class="tf-actions"><button class="tf-action" type="button" data-tf-clear>Clear</button><button class="tf-action primary" type="button" data-tf-copy>Copy for AI</button></div>';
-
-    const copy = bar.querySelector('[data-copy]');
-    bar.insertBefore(button, copy || null);
-    shadow.querySelector('.lk-ui').appendChild(panel);
-
-    function closePanel(){
-      button.classList.remove('is-open');
-      panel.classList.remove('is-open');
-      pendingDeleteId = null;
-      update();
-    }
-
-    function openPanel(){
-      deactivateModes(shadow);
-      button.classList.add('is-open');
-      panel.classList.add('is-open');
-      update();
-    }
-
-    button.addEventListener('click', (event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      event.stopImmediatePropagation();
-      if (panel.classList.contains('is-open')) closePanel();
-      else openPanel();
-    });
-
-    panel.querySelector('.tf-close').addEventListener('click', (event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      closePanel();
-    });
-
-    panel.querySelector('[data-tf-copy]').addEventListener('click', (event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      window.LoopKit && window.LoopKit.copyBundle && window.LoopKit.copyBundle();
-    });
-
-    panel.querySelector('[data-tf-clear]').addEventListener('click', (event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      pendingDeleteId = null;
-      window.LoopKit && window.LoopKit.clearEvents && window.LoopKit.clearEvents();
-      update();
-    });
-
-    bar.querySelectorAll('[data-mode], [data-copy], [data-collapse]').forEach((control) => {
-      control.addEventListener('click', () => closePanel(), true);
-    });
-
-    function update(){
-      const events = window.LoopKit && window.LoopKit.getEvents ? window.LoopKit.getEvents() : [];
-      const count = events.length;
-      button.classList.toggle('has-items', count > 0);
-      button.querySelector('.toolbar-feedback-count').textContent = String(count);
-      button.title = count ? `Open feedback list (${count})` : 'Open feedback list';
-
-      const list = panel.querySelector('.tf-list');
-      list.innerHTML = '';
-      if (!events.length) {
-        const empty = document.createElement('div');
-        empty.className = 'tf-empty';
-        empty.textContent = 'Пока нет фидбэка.';
-        list.appendChild(empty);
-        return;
-      }
-
-      events.forEach((item, index) => {
-        const row = document.createElement('div');
-        row.className = 'tf-item';
-
-        const meta = document.createElement('small');
-        meta.className = 'tf-meta';
-        meta.textContent = `${index + 1}. ${item.type}${item.target ? ' · ' + item.target.id : ''}`;
-
-        const text = document.createElement('div');
-        text.className = 'tf-text';
-        text.textContent = item.message || '';
-
-        const zone = document.createElement('div');
-        zone.className = 'tf-delete-zone';
-
-        if (pendingDeleteId === item.id) {
-          zone.innerHTML = '<div class="tf-confirm"><span>Delete?</span><button type="button" class="yes">Yes</button><button type="button">No</button></div>';
-          zone.querySelector('.yes').addEventListener('click', (event) => {
+        if (!shadow.getElementById(STYLE_ID))
+            shadow.appendChild(style);
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'toolbar-feedback';
+        button.setAttribute('data-toolbar-feedback', 'true');
+        button.title = 'Open feedback list';
+        button.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"/></svg><span class="toolbar-feedback-label">Feedback</span><span class="toolbar-feedback-count">0</span>';
+        const panel = document.createElement('div');
+        panel.className = 'toolbar-feedback-panel';
+        panel.setAttribute('data-toolbar-feedback-panel', 'true');
+        panel.innerHTML = '<div class="tf-head"><div><div class="tf-title">Feedback</div><div class="tf-sub">Одноразовый bundle для этой версии</div></div><button class="tf-close" type="button">×</button></div><div class="tf-list"></div><div class="tf-actions"><button class="tf-action" type="button" data-tf-clear>Clear</button><button class="tf-action primary" type="button" data-tf-copy>Copy for AI</button></div>';
+        const copy = bar.querySelector('[data-copy]');
+        bar.insertBefore(button, copy || null);
+        const countLabel = button.querySelector('.toolbar-feedback-count');
+        const list = panel.querySelector('.tf-list');
+        if (!countLabel || !list)
+            return false;
+        shell.appendChild(panel);
+        const closePanel = () => {
+            button.classList.remove('is-open');
+            panel.classList.remove('is-open');
+            pendingDeleteId = null;
+            update(list, countLabel);
+        };
+        const openPanel = () => {
+            deactivateModes(shadow);
+            button.classList.add('is-open');
+            panel.classList.add('is-open');
+            update(list, countLabel);
+        };
+        button.addEventListener('click', (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            event.stopImmediatePropagation();
+            if (panel.classList.contains('is-open'))
+                closePanel();
+            else
+                openPanel();
+        });
+        panel.querySelector('.tf-close')?.addEventListener('click', (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            closePanel();
+        });
+        panel.querySelector('[data-tf-copy]')?.addEventListener('click', (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            window.LoopKit && window.LoopKit.copyBundle && window.LoopKit.copyBundle();
+        });
+        panel.querySelector('[data-tf-clear]')?.addEventListener('click', (event) => {
             event.preventDefault();
             event.stopPropagation();
             pendingDeleteId = null;
-            window.LoopKit && window.LoopKit.deleteEvent && window.LoopKit.deleteEvent(item.id);
-            update();
-          });
-          zone.querySelector('button:not(.yes)').addEventListener('click', (event) => {
-            event.preventDefault();
-            event.stopPropagation();
-            pendingDeleteId = null;
-            update();
-          });
-        } else {
-          const del = document.createElement('button');
-          del.type = 'button';
-          del.className = 'tf-icon';
-          del.title = 'Delete feedback';
-          del.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>';
-          del.addEventListener('click', (event) => {
-            event.preventDefault();
-            event.stopPropagation();
-            pendingDeleteId = item.id;
-            update();
-          });
-          zone.appendChild(del);
+            window.LoopKit && window.LoopKit.clearEvents && window.LoopKit.clearEvents();
+            update(list, countLabel);
+        });
+        bar.querySelectorAll('[data-mode], [data-copy], [data-collapse]').forEach((control) => {
+            control.addEventListener('click', () => closePanel(), true);
+        });
+        function update(list, countLabel) {
+            const events = window.LoopKit && window.LoopKit.getEvents ? window.LoopKit.getEvents() : [];
+            const count = events.length;
+            button.classList.toggle('has-items', count > 0);
+            countLabel.textContent = String(count);
+            button.title = count ? `Open feedback list (${count})` : 'Open feedback list';
+            list.innerHTML = '';
+            if (!events.length) {
+                const empty = document.createElement('div');
+                empty.className = 'tf-empty';
+                empty.textContent = 'Пока нет фидбэка.';
+                list.appendChild(empty);
+                return;
+            }
+            events.forEach((item, index) => {
+                const row = document.createElement('div');
+                row.className = 'tf-item';
+                const meta = document.createElement('small');
+                meta.className = 'tf-meta';
+                meta.textContent = `${index + 1}. ${item.type}${item.target ? ' · ' + item.target.id : ''}`;
+                const text = document.createElement('div');
+                text.className = 'tf-text';
+                text.textContent = item.message || '';
+                const zone = document.createElement('div');
+                zone.className = 'tf-delete-zone';
+                if (pendingDeleteId === item.id) {
+                    zone.innerHTML = '<div class="tf-confirm"><span>Delete?</span><button type="button" class="yes">Yes</button><button type="button">No</button></div>';
+                    zone.querySelector('.yes')?.addEventListener('click', (event) => {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        pendingDeleteId = null;
+                        window.LoopKit && window.LoopKit.deleteEvent && window.LoopKit.deleteEvent(item.id);
+                        update(list, countLabel);
+                    });
+                    zone.querySelector('button:not(.yes)')?.addEventListener('click', (event) => {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        pendingDeleteId = null;
+                        update(list, countLabel);
+                    });
+                }
+                else {
+                    const del = document.createElement('button');
+                    del.type = 'button';
+                    del.className = 'tf-icon';
+                    del.title = 'Delete feedback';
+                    del.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>';
+                    del.addEventListener('click', (event) => {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        pendingDeleteId = item.id;
+                        update(list, countLabel);
+                    });
+                    zone.appendChild(del);
+                }
+                row.appendChild(meta);
+                row.appendChild(text);
+                row.appendChild(zone);
+                list.appendChild(row);
+            });
         }
-
-        row.appendChild(meta);
-        row.appendChild(text);
-        row.appendChild(zone);
-        list.appendChild(row);
-      });
+        update(list, countLabel);
+        clearInterval(interval);
+        interval = window.setInterval(() => update(list, countLabel), 400);
+        return true;
     }
-
-    update();
-    clearInterval(interval);
-    interval = setInterval(update, 400);
-
-    return true;
-  }
-
-  function deactivateModes(shadow){
-    const activeMode = shadow.querySelector('[data-mode].is-active');
-    if (activeMode) activeMode.click();
-  }
-
-  if (!install()) {
-    let tries = 0;
-    const poll = setInterval(() => {
-      tries += 1;
-      if (install() || tries > 80) clearInterval(poll);
-    }, 100);
-  }
+    function deactivateModes(shadow) {
+        const activeMode = shadow.querySelector('[data-mode].is-active');
+        if (activeMode instanceof HTMLElement)
+            activeMode.click();
+    }
+    if (!install()) {
+        let tries = 0;
+        const poll = setInterval(() => {
+            tries += 1;
+            if (install() || tries > 80)
+                clearInterval(poll);
+        }, 100);
+    }
 })();

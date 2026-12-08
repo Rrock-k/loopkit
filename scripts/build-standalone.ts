@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 const input = process.argv[2];
 if (!input) {
-  console.error('Usage: node scripts/build-standalone.mjs <artifact.html> [output.html]');
+  console.error('Usage: node scripts/build-standalone.ts <artifact.html> [output.html]');
   process.exit(1);
 }
 
@@ -30,7 +30,7 @@ const standalone = html.replace(
 writeFileSync(output, standalone, 'utf8');
 console.log(`Wrote ${output}`);
 
-function readStandaloneRuntime(distPath, fallbackPath) {
+function readStandaloneRuntime(distPath: string, fallbackPath: string) {
   const dist = existsSync(distPath) ? readFileSync(distPath, 'utf8') : '';
   const chunkPaths = readChunkPaths(dist);
 
@@ -57,13 +57,13 @@ function readStandaloneRuntime(distPath, fallbackPath) {
   return readFileSync(fallbackPath, 'utf8');
 }
 
-function readChunkPaths(runtime) {
+function readChunkPaths(runtime: string) {
   const match = runtime.match(/const\s+CHUNKS\s*=\s*\[([\s\S]*?)\]/);
   if (!match) return [];
   return [...match[1].matchAll(/['"]([^'"]+)['"]/g)].map((item) => item[1]);
 }
 
-function readStandalonePatch(runtime) {
+function readStandalonePatch(runtime: string) {
   const match = runtime.match(/\/\/ LOOPKIT_STANDALONE_PATCH_START\n([\s\S]*?)\n\s*\/\/ LOOPKIT_STANDALONE_PATCH_END/);
   return match ? match[1] : '';
 }

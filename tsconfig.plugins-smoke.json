@@ -1,0 +1,7 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outFile": "plugins/tests/browser-smoke.js"
+  },
+  "files": ["src/loopkit.d.ts", "plugins/tests/browser-smoke.ts"]
+}

@@ -1,0 +1,14 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outFile": null,
+    "rootDir": "plugins/src",
+    "outDir": "plugins"
+  },
+  "files": [
+    "src/loopkit.d.ts",
+    "plugins/src/feedback-in-toolbar.ts",
+    "plugins/src/floating-collapse.ts",
+    "plugins/src/notch-collapse.ts"
+  ]
+}

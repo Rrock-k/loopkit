@@ -1,0 +1,19 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "none",
+    "types": [],
+    "strict": true,
+    "noEmitOnError": true
+  },
+  "files": [
+    "src/loopkit.d.ts",
+    "docs/karta-polaka/redirect.ts",
+    "docs/karta-polaka/v11/app.ts",
+    "docs/karta-polaka/v11/smoke.ts",
+    "docs/pages-test/karta-polaka-v11/smoke.ts",
+    "examples/node-backend-deck.ts",
+    "pages-test/karta-polaka-v11/smoke.ts"
+  ]
+}
